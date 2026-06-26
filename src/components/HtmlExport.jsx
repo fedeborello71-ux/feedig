@@ -122,6 +122,89 @@ function generateHTML(pieces, campaigns, { from, to, countries, campKeys }, imag
     `<div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:50%;background:${c.color}"></div><span style="font-size:11px;color:#555">${c.name}</span></div>`
   ).join('')
 
+  // Feed grid: only IG non-story posts, sorted newest first
+  const igFeed = filtered
+    .filter(p => !p.story && (p.ch||[]).includes('IG'))
+    .sort((a,b) => (b.date||'').localeCompare(a.date||''))
+
+  const feedCells = igFeed.map(p => {
+    const camp = getCamp(campaigns, p.c)
+    const b64 = imageMap[p.id]
+    const [py, pm, pd] = (p.date||'').split('-').map(Number)
+    const dateLabel = p.date ? `${pd} ${MO[pm-1]}` : ''
+    const icon = (p.f||'').toLowerCase().includes('carrusel') ? '⊞' : (p.f||'').toLowerCase().includes('video') ? '▶' : '◻'
+
+    return `<div style="position:relative;aspect-ratio:1/1;background:${b64 ? '#000' : `linear-gradient(135deg,${camp.color}55,${camp.color}22)`};overflow:hidden">
+      ${b64
+        ? `<img src="${b64}" style="width:100%;height:100%;object-fit:cover;display:block"/>`
+        : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
+            <div style="font-size:22px;opacity:.5;color:${camp.color}">${icon}</div>
+            <div style="font-size:8px;color:${camp.color};font-weight:700;opacity:.8;text-align:center;padding:0 4px">${p.f||''}</div>
+           </div>`}
+      <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:4px 4px 3px">
+        <div style="font-size:8px;color:#fff;font-weight:700;opacity:.9">${dateLabel}</div>
+        <div style="width:100%;height:2px;background:${camp.color};border-radius:1px;margin-top:2px"></div>
+      </div>
+      ${(p.f||'').toLowerCase().includes('carrusel') ? '<div style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);border-radius:3px;padding:1px 4px;font-size:8px;color:#fff">⊞</div>' : ''}
+    </div>`
+  }).join('')
+
+  const phoneHTML = igFeed.length === 0 ? '' : `
+  <div style="margin:40px auto 0;max-width:820px;padding:0 24px">
+    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#aaa;margin-bottom:16px">Vista del Feed Instagram</div>
+    <div style="display:flex;justify-content:center">
+      <div style="width:300px;background:#111;border-radius:38px;border:2px solid #2a2a2a;box-shadow:0 0 0 1px #1a1a1a,0 28px 56px rgba(0,0,0,.5);overflow:hidden">
+        <!-- notch -->
+        <div style="height:22px;background:#0a0a0a;display:flex;align-items:center;justify-content:center">
+          <div style="width:60px;height:5px;background:#1c1c1c;border-radius:99px"></div>
+        </div>
+        <!-- status bar -->
+        <div style="background:#0a0a0a;padding:3px 14px;display:flex;justify-content:space-between;align-items:center">
+          <span style="color:#fff;font-size:10px;font-weight:700">9:41</span>
+          <div style="width:18px;height:8px;border:1.5px solid rgba(255,255,255,.35);border-radius:2px;padding:1px;display:flex">
+            <div style="width:75%;background:#fff;border-radius:1px"></div>
+          </div>
+        </div>
+        <!-- ig header -->
+        <div style="background:#0a0a0a;border-bottom:1px solid #1a1a1a;padding:7px 12px;display:flex;justify-content:space-between;align-items:center">
+          <span style="color:#fff;font-weight:800;font-size:14px;font-family:Georgia,serif">redragon_ar</span>
+          <div style="display:flex;gap:12px;opacity:.7">
+            <span style="color:#fff;font-size:16px">+</span>
+            <span style="color:#fff;font-size:16px">≡</span>
+          </div>
+        </div>
+        <!-- profile row -->
+        <div style="background:#0a0a0a;padding:8px 12px 10px;border-bottom:1px solid #181818">
+          <div style="display:flex;gap:10px;align-items:center">
+            <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#ff3b46,#b06bff);flex-shrink:0;border:2px solid #222"></div>
+            <div>
+              <div style="color:#fff;font-weight:700;font-size:12px">Redragon</div>
+              <div style="color:#666;font-size:9px;margin-top:1px">Gaming gear oficial 🎮</div>
+            </div>
+          </div>
+        </div>
+        <!-- tabs -->
+        <div style="background:#0a0a0a;display:flex;border-bottom:1px solid #181818">
+          <div style="flex:1;padding:7px 0;display:flex;justify-content:center;border-bottom:1.5px solid #fff">
+            <span style="color:#fff;font-size:13px">⊞</span>
+          </div>
+          <div style="flex:1;padding:7px 0;display:flex;justify-content:center;opacity:.3">
+            <span style="color:#fff;font-size:13px">☰</span>
+          </div>
+        </div>
+        <!-- grid -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#181818">
+          ${feedCells}
+        </div>
+        <!-- home bar -->
+        <div style="background:#0a0a0a;padding:8px 0 7px;display:flex;justify-content:center">
+          <div style="width:80px;height:3px;background:#252525;border-radius:99px"></div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:10px;color:#bbb;font-size:10px">${igFeed.length} posts en el feed · más nuevo arriba-izquierda</div>
+  </div>`
+
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -151,14 +234,16 @@ function generateHTML(pieces, campaigns, { from, to, countries, campKeys }, imag
     <div><span style="font-size:28px;font-weight:800;color:#ff3b46">${filtered.length}</span><br/><span style="font-size:11px;color:rgba(255,255,255,.5)">publicaciones</span></div>
     <div><span style="font-size:28px;font-weight:800;color:#b06bff">${dates.length}</span><br/><span style="font-size:11px;color:rgba(255,255,255,.5)">días activos</span></div>
     <div><span style="font-size:28px;font-weight:800;color:#28c8ee">${filtered.filter(p=>p.story).length}</span><br/><span style="font-size:11px;color:rgba(255,255,255,.5)">historias</span></div>
-    <div><span style="font-size:28px;font-weight:800;color:#42ff4f">${filtered.filter(p=>!p.story).length}</span><br/><span style="font-size:11px;color:rgba(255,255,255,.5)">posts de feed</span></div>
+    <div><span style="font-size:28px;font-weight:800;color:#42ff4f">${igFeed.length}</span><br/><span style="font-size:11px;color:rgba(255,255,255,.5)">posts feed IG</span></div>
   </div>
 </div>
 <div style="background:#fff;border-bottom:1px solid #eee;padding:14px 48px;display:flex;gap:20px;align-items:center;flex-wrap:wrap">
   <span style="font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.1em">Campañas</span>
   ${campLegend}
 </div>
-<div style="max-width:820px;margin:0 auto;padding:32px 24px">
+${phoneHTML}
+<div style="max-width:820px;margin:0 auto;padding:40px 24px 32px">
+  <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#aaa;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid #eee">Detalle por fecha</div>
   ${filtered.length === 0
     ? '<div style="text-align:center;padding:60px;color:#aaa;font-size:16px">Sin publicaciones para el período seleccionado</div>'
     : postsHTML}
